@@ -1,0 +1,9 @@
+[
+  {"title": "Unauthenticated RCE in admin panel", "cve": "CVE-2021-44228",
+   "cvss_base": 10.0, "epss": 0.97, "asset_identifier": "https://lab.local/admin",
+   "source_tool": "manual", "evidence": "POST /admin/exec -> id = root"},
+  {"title": "Reflected XSS in search", "cvss_base": 6.1,
+   "asset_identifier": "https://lab.local/search", "source_tool": "manual"},
+  {"title": "Outdated TLS 1.0 enabled", "cvss_base": 3.7,
+   "asset_identifier": "lab.local:443", "source_tool": "manual"}
+]

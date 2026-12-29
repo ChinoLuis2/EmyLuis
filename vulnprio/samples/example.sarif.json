@@ -1,0 +1,19 @@
+{
+  "version": "2.1.0",
+  "runs": [{
+    "tool": {"driver": {"name": "semgrep", "rules": [
+      {"id": "py.sql-injection",
+       "shortDescription": {"text": "Possible SQL injection"},
+       "fullDescription": {"text": "User input flows into a SQL query unsanitized."},
+       "properties": {"tags": ["security"], "security-severity": "8.8"}}
+    ]}},
+    "results": [{
+      "ruleId": "py.sql-injection",
+      "level": "error",
+      "message": {"text": "Tainted input reaches execute()"},
+      "locations": [{"physicalLocation": {
+        "artifactLocation": {"uri": "app/dao.py"},
+        "region": {"startLine": 88}}}]
+    }]
+  }]
+}

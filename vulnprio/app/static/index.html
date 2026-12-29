@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VulnPrio</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #0f1116; color: #e6e6e6; }
+    header { padding: 16px 24px; background: #161a22; border-bottom: 1px solid #262c38; display: flex; align-items: center; gap: 16px; }
+    h1 { font-size: 18px; margin: 0; }
+    .sub { color: #8a93a6; font-size: 13px; }
+    main { padding: 24px; }
+    .toolbar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+    select, button { background: #1b2130; color: #e6e6e6; border: 1px solid #2d3647; border-radius: 6px; padding: 6px 10px; font: inherit; }
+    button { cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #222838; vertical-align: top; }
+    th { color: #8a93a6; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    .score { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tier { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .critical { background: #7f1d1d; color: #fecaca; }
+    .high { background: #7c2d12; color: #fed7aa; }
+    .medium { background: #78350f; color: #fde68a; }
+    .low { background: #1e3a5f; color: #bfdbfe; }
+    .info { background: #334155; color: #cbd5e1; }
+    .badge { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #312e81; color: #c7d2fe; margin-left: 6px; }
+    .kev { background: #7f1d1d; color: #fecaca; }
+    code { color: #93c5fd; }
+    .empty { color: #8a93a6; padding: 40px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VulnPrio</h1>
+    <span class="sub">Ingestión y priorización de vulnerabilidades · los escáneres corren aparte; esta app ordena los hallazgos</span>
+  </header>
+  <main>
+    <div class="toolbar">
+      <label>Tier
+        <select id="tier">
+          <option value="">todos</option>
+          <option value="critical">critical</option>
+          <option value="high">high</option>
+          <option value="medium">medium</option>
+          <option value="low">low</option>
+          <option value="info">info</option>
+        </select>
+      </label>
+      <label>Estado
+        <select id="status">
+          <option value="">todos</option>
+          <option value="open">open</option>
+          <option value="triaged">triaged</option>
+          <option value="fixed">fixed</option>
+          <option value="accepted">accepted</option>
+          <option value="false_positive">false_positive</option>
+        </select>
+      </label>
+      <button id="refresh">Actualizar</button>
+      <button id="rescore">Recalcular prioridades</button>
+      <span id="count" class="sub"></span>
+    </div>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Prioridad</th><th>Tier</th><th>Hallazgo</th><th>CVE</th><th>CVSS</th><th>EPSS</th><th>Herramienta</th><th>Estado</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="empty" class="empty" hidden>Sin hallazgos. Ingerí resultados con <code>POST /api/ingest/{sarif|generic}</code>.</div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function load() {
+      const params = new URLSearchParams();
+      if ($("tier").value) params.set("tier", $("tier").value);
+      if ($("status").value) params.set("status", $("status").value);
+      const res = await fetch("/api/findings?" + params);
+      const data = await res.json();
+      const rows = $("rows");
+      rows.innerHTML = "";
+      $("empty").hidden = data.length > 0;
+      $("count").textContent = data.length + " hallazgos";
+      for (const f of data) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${f.id}</td>
+          <td class="score">${f.priority_score.toFixed(1)}</td>
+          <td><span class="tier ${f.priority_tier}">${f.priority_tier}</span></td>
+          <td>${escapeHtml(f.title)}${f.kev ? '<span class="badge kev">KEV</span>' : ''}</td>
+          <td>${f.cve ? `<code>${f.cve}</code>` : '—'}</td>
+          <td>${f.cvss_base ?? '—'}</td>
+          <td>${f.epss != null ? (f.epss * 100).toFixed(1) + '%' : '—'}</td>
+          <td>${escapeHtml(f.source_tool)}</td>
+          <td>${f.status}</td>`;
+        rows.appendChild(tr);
+      }
+    }
+    function escapeHtml(s) {
+      return (s ?? "").replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    $("refresh").onclick = load;
+    $("tier").onchange = load;
+    $("status").onchange = load;
+    $("rescore").onclick = async () => { await fetch("/api/rescore", {method: "POST"}); load(); };
+    load();
+  </script>
+</body>
+</html>
