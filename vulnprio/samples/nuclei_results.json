@@ -1,0 +1,8 @@
+[
+  {"template-id": "CVE-2021-44228", "info": {"name": "Apache Log4j RCE (Log4Shell)",
+    "severity": "critical", "description": "JNDI lookup RCE",
+    "classification": {"cve-id": ["CVE-2021-44228"], "cvss-score": 10.0}},
+   "host": "https://lab.local", "matched-at": "https://lab.local/api/login"},
+  {"template-id": "tls-version", "info": {"name": "TLS 1.0 detected", "severity": "low"},
+   "host": "lab.local:443"}
+]

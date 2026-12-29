@@ -108,3 +108,31 @@ def rescore_all(db: Session) -> int:
         score_finding(f, f.asset)
     db.commit()
     return len(findings)
+
+
+def reenrich_all(db: Session) -> dict:
+    """Re-apply EPSS/KEV from the current feed files to every finding, rescore.
+
+    Call this after uploading/updating the KEV or EPSS data files.
+    """
+    kev_set = enrichment.load_kev_set()
+    epss_map = enrichment.load_epss_map()
+    findings = list(db.scalars(select(Finding)))
+    enriched = 0
+    for f in findings:
+        if f.cve:
+            enr = enrichment.enrich(f.cve, kev_set, epss_map)
+            if enr["kev"]:
+                f.kev = True
+            if enr["epss"] is not None:
+                f.epss = enr["epss"]
+            if enr["kev"] or enr["epss"] is not None:
+                enriched += 1
+        score_finding(f, f.asset)
+    db.commit()
+    return {
+        "findings": len(findings),
+        "enriched": enriched,
+        "kev_entries": len(kev_set),
+        "epss_entries": len(epss_map),
+    }

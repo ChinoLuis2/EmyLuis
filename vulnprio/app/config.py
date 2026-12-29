@@ -32,5 +32,8 @@ class Settings(BaseSettings):
     kev_file: str | None = None
     epss_file: str | None = None
 
+    # Directory where uploaded KEV/EPSS feed files are stored.
+    data_dir: str = "./data"
+
 
 settings = Settings()

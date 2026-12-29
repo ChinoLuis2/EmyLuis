@@ -37,11 +37,20 @@ docker compose up --build        # API on :8000, Postgres on :5432
 ```bash
 # Generic VulnPrio JSON
 curl -F file=@samples/generic_findings.json http://localhost:8000/api/ingest/generic
-# SARIF (CodeQL/Semgrep/Trivy/...)
-curl -F file=@samples/example.sarif.json   http://localhost:8000/api/ingest/sarif
+# SARIF (CodeQL/Semgrep/...)
+curl -F file=@samples/example.sarif.json    http://localhost:8000/api/ingest/sarif
+# Nuclei JSON export (nuclei -je out.json)
+curl -F file=@samples/nuclei_results.json   http://localhost:8000/api/ingest/nuclei
+# Trivy JSON report (trivy ... -f json)
+curl -F file=@samples/trivy_report.json     http://localhost:8000/api/ingest/trivy
 # See them ranked
 curl http://localhost:8000/api/findings
 ```
+
+Built-in adapters: `generic`, `sarif`, `nuclei`, `trivy`. The offensive forks in
+this workspace typically drive scanners like Nuclei/Trivy, so their results flow
+straight in; anything else can be mapped to the `generic` shape or get its own
+adapter (see below).
 
 ## Prioritization formula (transparent & tunable)
 
@@ -59,11 +68,21 @@ score = 100 * ( w_cvss·(cvss/10) + w_epss·epss + w_kev·kev
 ## EPSS / KEV enrichment (offline)
 
 The live FIRST EPSS and CISA KEV feeds are **not reachable from this cloud
-sandbox's network**. Enrichment is therefore offline-first: download the CISA
-KEV JSON and a FIRST EPSS CSV, drop them in `./data/`, and point
-`VULNPRIO_KEV_FILE` / `VULNPRIO_EPSS_FILE` at them. You can also set `epss`/`kev`
-directly on each finding at ingestion time. A best-effort live EPSS fetch exists
-for environments whose network allows `api.first.org`.
+sandbox's network**. Enrichment is therefore offline-first — upload the feed
+files and VulnPrio re-enriches and rescores every finding:
+
+```bash
+# CISA KEV catalog (JSON)
+curl -F file=@known_exploited_vulnerabilities.json http://localhost:8000/api/enrichment/kev
+# FIRST EPSS export (CSV or JSON)
+curl -F file=@epss_scores.csv                       http://localhost:8000/api/enrichment/epss
+# Re-apply currently loaded feeds
+curl -X POST http://localhost:8000/api/enrichment/reload
+```
+
+Alternatively point `VULNPRIO_KEV_FILE` / `VULNPRIO_EPSS_FILE` at local files, or
+set `epss`/`kev` directly on each finding at ingestion time. A best-effort live
+EPSS fetch exists for environments whose network allows `api.first.org`.
 
 ## API
 
@@ -76,6 +95,9 @@ for environments whose network allows `api.first.org`.
 | GET  | `/api/findings` | List findings, ranked; filter by `tier`,`status`,`min_score` |
 | POST | `/api/findings/{id}/status` | Triage a finding |
 | POST | `/api/rescore` | Recompute all priorities |
+| POST | `/api/enrichment/kev` | Upload CISA KEV JSON; re-enrich + rescore |
+| POST | `/api/enrichment/epss` | Upload FIRST EPSS CSV/JSON; re-enrich + rescore |
+| POST | `/api/enrichment/reload` | Re-apply loaded feeds to all findings |
 
 ## Adding a per-tool adapter
 

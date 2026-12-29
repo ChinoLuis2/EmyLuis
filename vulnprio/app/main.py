@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import ingest  # noqa: F401  (registers adapters)
+from .config import settings
 from .db import get_db, init_db
 from .ingest.base import ADAPTERS
 from .models import Asset, Finding, FindingStatus
@@ -27,7 +28,7 @@ from .schemas import (
     IngestResult,
     StatusUpdate,
 )
-from .service import rescore_all, upsert_findings
+from .service import reenrich_all, rescore_all, upsert_findings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -132,6 +133,38 @@ def set_status(
 @app.post("/api/rescore")
 def rescore(db: Session = Depends(get_db)) -> dict:
     return {"rescored": rescore_all(db)}
+
+
+# --- Enrichment (EPSS / KEV feed files) ------------------------------------
+
+
+def _save_feed(file: UploadFile, filename: str) -> str:
+    data_dir = Path(settings.data_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    dest = data_dir / filename
+    dest.write_bytes(file.file.read())
+    return str(dest)
+
+
+@app.post("/api/enrichment/kev")
+def upload_kev(file: UploadFile, db: Session = Depends(get_db)) -> dict:
+    """Upload a CISA KEV JSON catalog, then re-enrich and rescore findings."""
+    settings.kev_file = _save_feed(file, "kev.json")
+    return {"kev_file": settings.kev_file, **reenrich_all(db)}
+
+
+@app.post("/api/enrichment/epss")
+def upload_epss(file: UploadFile, db: Session = Depends(get_db)) -> dict:
+    """Upload a FIRST EPSS export (CSV or JSON), then re-enrich and rescore."""
+    suffix = "json" if (file.filename or "").endswith(".json") else "csv"
+    settings.epss_file = _save_feed(file, f"epss.{suffix}")
+    return {"epss_file": settings.epss_file, **reenrich_all(db)}
+
+
+@app.post("/api/enrichment/reload")
+def enrichment_reload(db: Session = Depends(get_db)) -> dict:
+    """Re-apply the currently configured KEV/EPSS feeds to all findings."""
+    return reenrich_all(db)
 
 
 # --- Dashboard -------------------------------------------------------------

@@ -1,0 +1,12 @@
+{
+  "ArtifactName": "lab/web:latest",
+  "Results": [{
+    "Target": "lab/web:latest (debian 12.4)",
+    "Vulnerabilities": [{
+      "VulnerabilityID": "CVE-2023-38545", "Severity": "HIGH",
+      "Title": "curl: SOCKS5 heap buffer overflow", "PkgName": "libcurl4",
+      "InstalledVersion": "7.88.1-10", "FixedVersion": "7.88.1-10+deb12u5",
+      "CVSS": {"nvd": {"V3Score": 8.8}, "redhat": {"V3Score": 7.5}}
+    }]
+  }]
+}
