@@ -42,6 +42,10 @@ def register_builtin(orch) -> list[str]:
     def search_knowledge(p: dict):
         return kb.search(p["query"], limit=int(p.get("limit", 5)), repo=p.get("repo") or None)
 
+    def forget(p: dict):
+        removed = store.forget(p["id"])
+        return {"id": p["id"], "removed": removed}
+
     caps = [
         Capability(
             name="discover_apis",
@@ -66,6 +70,12 @@ def register_builtin(orch) -> list[str]:
             description="Search the technical knowledge corpus (curated docs).",
             intents=("knowledge", "docs", "how to", "explain", "learn", "what is", "design"),
             handler=search_knowledge,
+        ),
+        Capability(
+            name="forget",
+            description="Delete a saved memory by its id.",
+            intents=("forget", "delete memory", "olvidar", "borrar nota"),
+            handler=forget,
         ),
     ]
     for c in caps:

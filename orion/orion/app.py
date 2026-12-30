@@ -10,7 +10,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .capabilities import register_builtin, register_external
+from .capabilities import (
+    register_builtin,
+    register_compute,
+    register_external,
+    register_introspection,
+    register_text,
+)
 from .config import Settings, load_settings
 from .core.orchestrator import Orchestrator
 from .learning.diagnostics import diagnose
@@ -20,6 +26,9 @@ from .learning.repair import auto_heal, propose_repairs
 def build_orion(settings: Settings | None = None) -> Orchestrator:
     orch = Orchestrator(settings=settings or load_settings())
     register_builtin(orch)
+    register_text(orch)
+    register_compute(orch)
+    register_introspection(orch)
     register_external(orch)
     return orch
 
