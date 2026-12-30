@@ -64,6 +64,30 @@ PYTHONPATH=. python -m orion.knowledge.cli build \
   **proposals** for a human to review and apply. Orion never edits its own code
   or acts outside its home directory on its own.
 
+## Self-evolution (`orion/self_evolution/`) — human-gated
+
+Five subsystems let Orion grow new skills and improve its code **without ever
+merging on its own**:
+
+| Subsystem | Autonomy |
+|---|---|
+| `sandbox` | isolated subprocess (CPU/mem limits, timeout) to validate generated code |
+| `skill_library` | Actor proposes a skill → Verifier self-tests it in the sandbox → **proposal**; a human `approve`s it before it activates |
+| `reflective_memory` | turns recurring errors into preventive rules in memory — fully autonomous (only writes notes) |
+| `code_evolver` | `git` restore points + patch validation in a throwaway worktree + patch **proposals**; never commits/merges/pushes |
+| `rsi_controller` | **frozen evaluators** gate every proposal, a hard iteration budget caps loops, and code merges stay human-gated |
+
+```bash
+orion evolve safety      # show the safety posture + remaining iteration budget
+orion evolve reflect     # turn recent failures into preventive memory rules
+orion evolve skills      # list skill proposals and approved skills
+orion evolve approve <name>   # a human promotes a vetted skill
+```
+
+The spec flags `ENABLE_SELF_MODIFICATION` / `AUTO_APPLY_IMPROVEMENTS` are
+**intentionally not honoured** for code: only reversible config changes
+self-heal. See `ARCHITECTURE.md` → *Self-evolution*.
+
 ## Tests
 
 ```bash

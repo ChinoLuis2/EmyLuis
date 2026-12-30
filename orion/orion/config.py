@@ -30,9 +30,36 @@ class Settings:
     # Learning
     min_samples_for_ranking: int = 3   # before trusting a success-rate
 
+    # Self-evolution (bounded). Code changes are ALWAYS human-gated; these only
+    # tune the safe pipeline. We never auto-apply or auto-merge code.
+    max_rsi_iterations: int = 3        # hard cap to avoid runaway loops
+    sandbox_cpu_seconds: int = 10      # per sandbox run
+    sandbox_mem_mb: int = 512          # per sandbox run
+    sandbox_timeout: float = 20.0      # wall-clock per sandbox run
+    allow_config_autoheal: bool = True # reversible policy changes may auto-apply
+
     @property
     def outcomes_path(self) -> Path:
         return self.home / "outcomes.jsonl"
+
+    # -- self-evolution paths ------------------------------------------ #
+    @property
+    def skills_dir(self) -> Path:
+        # Approved, human-reviewed skills Orion may load.
+        return self.home / "skills"
+
+    @property
+    def skill_proposals_dir(self) -> Path:
+        return self.proposals_dir / "skills"
+
+    @property
+    def patch_proposals_dir(self) -> Path:
+        return self.proposals_dir / "patches"
+
+    @property
+    def frozen_evaluators_dir(self) -> Path:
+        # Tests Orion is forbidden to edit; the gate for any proposal.
+        return self.home / "frozen_evaluators"
 
     @property
     def memory_dir(self) -> Path:
@@ -53,7 +80,9 @@ class Settings:
 
     def ensure_dirs(self) -> "Settings":
         for p in (self.home, self.memory_dir, self.proposals_dir,
-                  self.knowledge_corpus.parent):
+                  self.knowledge_corpus.parent, self.skills_dir,
+                  self.skill_proposals_dir, self.patch_proposals_dir,
+                  self.frozen_evaluators_dir):
             p.mkdir(parents=True, exist_ok=True)
         return self
 

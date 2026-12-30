@@ -46,6 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("maintain", help="diagnose, self-heal and write proposals")
     sub.add_parser("stats", help="show learned statistics")
 
+    ev = sub.add_parser("evolve", help="bounded, human-gated self-evolution")
+    ev.add_argument("action", choices=["safety", "reflect", "skills", "approve", "reject"])
+    ev.add_argument("name", nargs="?", help="skill name (for approve/reject)")
+    ev.add_argument("--repo", help="git repo root for code evolution")
+
     args = ap.parse_args(argv)
     orch = build_orion()
 
@@ -69,6 +74,25 @@ def main(argv: list[str] | None = None) -> int:
                      "avg_latency_ms": round(s.avg_latency_ms, 1)}
                  for k, s in orch.outcomes.stats().items()}
         print(json.dumps(stats, ensure_ascii=False, indent=2))
+    elif args.cmd == "evolve":
+        from .app import build_controller
+        ctrl = build_controller(orch, repo_root=args.repo)
+        if args.action == "safety":
+            print(json.dumps(ctrl.safety_report(), ensure_ascii=False, indent=2))
+        elif args.action == "reflect":
+            print(json.dumps(ctrl.reflect(), ensure_ascii=False, indent=2))
+        elif args.action == "skills":
+            print(json.dumps({"proposals": ctrl.skills.list_proposals(),
+                              "approved": ctrl.skills.list_approved()},
+                             ensure_ascii=False, indent=2))
+        elif args.action == "approve":
+            if not args.name:
+                print("approve needs a skill name"); return 1
+            print(f"approved -> {ctrl.skills.approve(args.name)}")
+        elif args.action == "reject":
+            if not args.name:
+                print("reject needs a skill name"); return 1
+            print(f"rejected: {ctrl.skills.reject(args.name)}")
     return 0
 
 

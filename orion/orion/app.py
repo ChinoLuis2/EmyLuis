@@ -30,7 +30,16 @@ def build_orion(settings: Settings | None = None) -> Orchestrator:
     register_compute(orch)
     register_introspection(orch)
     register_external(orch)
+    # Human-approved skills (if any) load as ordinary capabilities.
+    from .self_evolution.skill_library import SkillLibrary
+    SkillLibrary(orch.settings).load_approved(orch)
     return orch
+
+
+def build_controller(orch: Orchestrator, repo_root: str | None = None):
+    """Build the bounded self-evolution controller for this orchestrator."""
+    from .self_evolution.rsi_controller import RSIController
+    return RSIController(orch, repo_root=repo_root)
 
 
 @dataclass

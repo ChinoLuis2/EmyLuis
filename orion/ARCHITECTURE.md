@@ -63,6 +63,41 @@ faults are contained — without retraining or self-modifying code.
 - **Auditable.** Every decision leaves a trace: `outcomes.jsonl`,
   `self_heal.log.jsonl`, and the `proposals/` directory.
 
+## Self-evolution
+
+`orion/self_evolution/` is a decoupled module for bounded recursive
+self-improvement. The flow for a code change:
+
+```
+   candidate diff
+        │
+        ▼
+ create_restore_point (git tag)
+        │
+        ▼
+ validate_patch ── throwaway git worktree ── apply + run tests   (live tree untouched)
+        │ ok
+        ▼
+ frozen evaluators ── protected tests Orion may not edit ── must pass
+        │ ok
+        ▼
+ propose_patch ──▶ proposals/patches/*.diff + rationale
+        │
+        ▼
+   ╔═══════════════════ HUMAN REVIEWS & APPLIES ═══════════════════╗
+   ║ Orion never commits, merges or pushes. apply_locally needs     ║
+   ║ confirm=True and still only touches the working tree.          ║
+   ╚════════════════════════════════════════════════════════════════╝
+```
+
+Skills follow the same shape: `propose` (syntax + sandbox self-test) → proposal
+→ `approve` (human) → `load_approved` activates it as a capability.
+
+**Hard rails** (`rsi_controller`): frozen evaluators gate every proposal and are
+integrity-checked; `max_rsi_iterations` caps the loop; only reversible config
+changes self-heal. The spec's `ENABLE_SELF_MODIFICATION` / `AUTO_APPLY_IMPROVEMENTS`
+are deliberately **not** honoured for code — the human is the merge gate by design.
+
 ## Extending
 
 Add a capability:
